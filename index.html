@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>地理クイズ</title>
+<meta name="claude:search" content="日本の山・川・平野・山脈、世界の大陸・海洋・国の位置、世界の長い川や高い山などの世界TOP3を4択で答える地理クイズ。小学生向けで、10問ランダム、答えるたびに解説が出る。">
+<style>
+:root{--bg:#eef6f1;--card:#fff;--tx:#1d2b24;--sub:#5a6e63;--pri:#2f7d5b;--ok:#2f855a;--okbg:#e6f6ec;--ng:#c53030;--ngbg:#fdeaea;--bd:#cfe0d6;box-sizing:border-box;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121a16;--card:#1b2620;--tx:#e6f0ea;--sub:#a3b8ac;--pri:#5fc79a;--ok:#68d391;--okbg:#17352a;--ng:#fc8181;--ngbg:#3a1c1c;--bd:#31423a}}
+:root[data-theme="dark"]{--bg:#121a16;--card:#1b2620;--tx:#e6f0ea;--sub:#a3b8ac;--pri:#5fc79a;--ok:#68d391;--okbg:#17352a;--ng:#fc8181;--ngbg:#3a1c1c;--bd:#31423a}
+*{box-sizing:border-box}html,body{margin:0}
+body{background:var(--bg);color:var(--tx);font-family:"Hiragino Sans","Yu Gothic",Meiryo,sans-serif;line-height:1.7}
+main{max-width:600px;margin:0 auto;padding:16px}
+h1{font-size:1.5rem;text-align:center;margin:8px 0}
+.lead{text-align:center;color:var(--sub);margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:16px;margin-bottom:12px}
+button{font:inherit;color:inherit;cursor:pointer}
+.modes{display:grid;gap:10px}
+.mode{background:var(--card);border:2px solid var(--bd);border-radius:14px;padding:14px 10px;font-weight:700;text-align:left}
+.mode small{display:block;color:var(--sub);font-weight:400}
+.mode:hover{border-color:var(--pri)}
+.mode.all{background:var(--pri);color:#fff;border-color:var(--pri);text-align:center}
+.mode.all small{color:#e8f6ee}
+.top{display:flex;justify-content:space-between;color:var(--sub);font-size:.95rem;margin-bottom:6px}
+.bar{height:8px;background:var(--bd);border-radius:4px;overflow:hidden;margin-bottom:12px}
+.bar i{display:block;height:100%;background:var(--pri);width:0}
+.tag{display:inline-block;font-size:.8rem;background:var(--bd);color:var(--sub);border-radius:8px;padding:0 8px;margin-bottom:6px}
+.q{font-size:1.2rem;font-weight:800;margin:0 0 12px}
+.ch{display:grid;gap:8px}
+.ch button{background:var(--card);border:2px solid var(--bd);border-radius:12px;padding:12px;font-size:1.05rem;font-weight:700;text-align:left}
+.ch button:not(:disabled):hover{border-color:var(--pri)}
+.ch button.ok{background:var(--okbg);border-color:var(--ok)}
+.ch button.ng{background:var(--ngbg);border-color:var(--ng)}
+.ch button:disabled{cursor:default}
+.fb{margin-top:12px;border-radius:12px;padding:12px}
+.fb.ok{background:var(--okbg)}.fb.ng{background:var(--ngbg)}
+.fb h2{margin:0 0 4px;font-size:1.15rem}
+.fb.ok h2{color:var(--ok)}.fb.ng h2{color:var(--ng)}
+.fb p{margin:3px 0}
+.next,.again{display:block;width:100%;margin-top:12px;background:var(--pri);color:#fff;border:0;border-radius:12px;padding:12px;font-weight:700;font-size:1.05rem}
+.ghost{background:transparent;color:var(--pri);border:2px solid var(--pri)}
+.score{font-size:2.2rem;text-align:center;font-weight:800;margin:0}
+.msg{text-align:center;margin:0 0 8px}
+.miss{border-top:1px solid var(--bd);padding:8px 0}
+.miss small{color:var(--sub);display:block}
+.hide{display:none}
+</style>
+</head>
+<body>
+<main>
+<h1>🗺️ 地理クイズ</h1>
+<section id="home">
+  <p class="lead">日本と世界の地理にちょうせん！<br>10問ランダム。答えるたびに解説つき。</p>
+  <div class="modes" id="modes"></div>
+</section>
+<section id="play" class="hide">
+  <div class="top"><span id="mname"></span><span id="prog"></span></div>
+  <div class="bar"><i id="bar"></i></div>
+  <div class="card">
+    <span class="tag" id="tag"></span>
+    <p class="q" id="q"></p>
+    <div class="ch" id="ch"></div>
+    <div id="fb" class="fb hide"></div>
+    <button class="next hide" id="next">つぎへ</button>
+  </div>
+</section>
+<section id="result" class="hide">
+  <div class="card">
+    <p class="score" id="score"></p>
+    <p class="msg" id="rmsg"></p>
+    <div id="misses"></div>
+    <button class="again" id="again">もういちど</button>
+    <button class="again ghost" id="back">えらびなおす</button>
+  </div>
+</section>
+</main>
+<script>
+var M=["🗾 日本の山・川・平野","🌍 世界の大陸・海洋・国の位置","🏆 世界TOP3クイズ"];
+var P=[
+"日本でいちばん高い山は？|富士山|北岳|立山|御嶽山|富士山は高さ3776m。静岡県と山梨県にまたがります。",
+"日本でいちばん長い川は？|信濃川|利根川|石狩川|北上川|信濃川は約367km。長野県では千曲川とよばれます。",
+"日本で2番目に長い川は？|利根川|石狩川|北上川|最上川|利根川は約322kmで、流域面積は日本一です。",
+"流域面積が日本一の川は？|利根川|信濃川|石狩川|木曽川|利根川は関東平野を流れ、千葉県の銚子で太平洋に注ぎます。",
+"日本でいちばん大きい湖は？|琵琶湖|霞ヶ浦|サロマ湖|浜名湖|琵琶湖は滋賀県にあり、面積は県の約6分の1です。",
+"日本でいちばん深い湖は？|田沢湖|十和田湖|摩周湖|支笏湖|田沢湖（秋田県）は深さ約423mです。",
+"日本でいちばん広い平野は？|関東平野|石狩平野|濃尾平野|越後平野|関東平野には、東京をはじめ多くの人が住んでいます。",
+"石狩川が流れる石狩平野がある道県は？|北海道|青森県|新潟県|秋田県|石狩平野は北海道の西部にあり、米づくりがさかんです。",
+"木曽川・長良川・揖斐川が流れる平野は？|濃尾平野|越後平野|筑紫平野|仙台平野|この3つの川を「木曽三川」といい、愛知・岐阜・三重にまたがります。",
+"信濃川がつくる米どころの平野は？|越後平野|庄内平野|仙台平野|津軽平野|越後平野は新潟県にあり、日本有数の米どころです。",
+"最上川が流れ、米づくりがさかんな庄内平野がある県は？|山形県|秋田県|新潟県|福島県|最上川は山形県を流れて日本海に注ぎます。",
+"筑後川が流れる筑紫平野がある地方は？|九州地方|四国地方|中国地方|近畿地方|筑後川は九州地方でいちばん長い川です。",
+"九州地方でいちばん長い川は？|筑後川|球磨川|大淀川|川内川|筑後川は約143km。「筑紫次郎」ともよばれます。",
+"「最後の清流」といわれる、四国でいちばん長い川は？|四万十川|吉野川|仁淀川|那賀川|四万十川は高知県を流れ、約196kmです。",
+"飛騨・木曽・赤石の3つの山脈をまとめてよぶ名前は？|日本アルプス|奥羽山脈|中国山地|筑紫山地|日本アルプスは中部地方にあり、3000m級の山が続きます。",
+"東北地方の真ん中を南北に走る山脈は？|奥羽山脈|飛騨山脈|赤石山脈|中国山地|奥羽山脈の西側が日本海側、東側が太平洋側です。",
+"阿蘇山（大きなカルデラがある）はどの県にある？|熊本県|大分県|鹿児島県|宮崎県|阿蘇山のカルデラは世界でも有数の大きさです。",
+"桜島（活火山）がある県は？|鹿児島県|熊本県|宮崎県|長崎県|桜島は、いまも噴火をくりかえす火山です。",
+"利根川が流れこむ海は？|太平洋|日本海|瀬戸内海|オホーツク海|利根川は千葉県の銚子で太平洋に注ぎます。"
+];
+var Wd=[
+"世界でいちばん大きい大陸は？|ユーラシア大陸|アフリカ大陸|北アメリカ大陸|南極大陸|ユーラシア大陸は、アジアとヨーロッパをあわせた大陸です。",
+"世界でいちばん小さい大陸は？|オーストラリア大陸|南極大陸|ヨーロッパ|南アメリカ大陸|オーストラリア大陸は、国としてもオーストラリアです。",
+"世界でいちばん広い海洋は？|太平洋|大西洋|インド洋|北極海|太平洋は地球の表面の約3分の1をしめます。",
+"三大洋にふくまれないものは？|北極海|太平洋|大西洋|インド洋|三大洋は、太平洋・大西洋・インド洋です。",
+"世界の六大陸の数はいくつ？|6つ|5つ|7つ|8つ|ユーラシア、アフリカ、北アメリカ、南アメリカ、オーストラリア、南極の6つです。",
+"日本は六大州のどの州にふくまれる？|アジア州|ヨーロッパ州|オセアニア州|北アメリカ州|日本はアジア州の東のはしにあります。",
+"日本の東に広がる海洋は？|太平洋|大西洋|インド洋|北極海|日本は太平洋の西側にあります。",
+"ブラジルがある大陸は？|南アメリカ大陸|アフリカ大陸|北アメリカ大陸|オセアニア|ブラジルは南アメリカでいちばん広い国です。",
+"エジプトがある大陸は？|アフリカ大陸|ユーラシア大陸|南アメリカ大陸|オーストラリア大陸|エジプトはアフリカ大陸の北東にあります。",
+"カナダがある大陸は？|北アメリカ大陸|南アメリカ大陸|ユーラシア大陸|アフリカ大陸|カナダはアメリカ合衆国の北にあります。",
+"赤道が通る大陸は？|アフリカ大陸|ヨーロッパ|北アメリカ大陸|オーストラリア大陸|赤道はアフリカ、南アメリカ、アジアの島じまなどを通ります。",
+"ナイル川が注ぐ海は？|地中海|紅海|大西洋|インド洋|ナイル川はアフリカを北に流れ、地中海に注ぎます。",
+"アマゾン川が流れる大陸は？|南アメリカ大陸|アフリカ大陸|北アメリカ大陸|アジア|アマゾン川は大西洋に注ぎます。",
+"エベレストがある山脈は？|ヒマラヤ山脈|アルプス山脈|ロッキー山脈|アンデス山脈|ヒマラヤ山脈はアジアにあり、世界一高い山々が続きます。",
+"ロッキー山脈がある大陸は？|北アメリカ大陸|南アメリカ大陸|ヨーロッパ|アフリカ大陸|アメリカ合衆国とカナダにまたがります。",
+"アンデス山脈がある大陸は？|南アメリカ大陸|北アメリカ大陸|アフリカ大陸|ユーラシア大陸|南アメリカ大陸の西はしを南北に走ります。",
+"世界最大の砂漠サハラ砂漠（暑い砂漠）がある大陸は？|アフリカ大陸|アジア|オーストラリア大陸|南アメリカ大陸|サハラ砂漠はアフリカ大陸の北部に広がります。",
+"次のうち、ヨーロッパの国は？|フランス|タイ|ケニア|ペルー|フランスはヨーロッパの西にあります。",
+"次のうち、南アメリカの国は？|アルゼンチン|メキシコ|スペイン|インド|メキシコは北アメリカの国です。",
+"次のうち、オセアニアの国は？|ニュージーランド|ケニア|チリ|タイ|ニュージーランドは南太平洋の島国です。",
+"次のうち、アフリカの国は？|ケニア|インド|ブラジル|スウェーデン|ケニアはアフリカ大陸の東にあります。",
+"国全体で1つの大陸になっている国は？|オーストラリア|ブラジル|インド|カナダ|オーストラリア大陸は、すべてオーストラリアです。"
+];
+// 世界TOP3：題|言い方|1位;2位;3位（名前:数値）|ほかの候補|ひとこと
+var T=[
+"川の長さ|長い川|ナイル川:約6,650km;アマゾン川:約6,400km;長江:約6,300km|ミシシッピ川,黄河,ガンジス川,ドナウ川|ナイル川とアマゾン川は、測り方で順位が入れかわることもあります。",
+"山の高さ|高い山|エベレスト:8,849m;K2:8,611m;カンチェンジュンガ:8,586m|マッターホルン,キリマンジャロ,モンブラン,富士山|3つともアジアの山で、ヒマラヤ山脈などにあります。",
+"国の面積|広い国|ロシア:約1,710万km²;カナダ:約998万km²;アメリカ:約983万km²|ブラジル,オーストラリア,インド,日本|アメリカと中国はほぼ同じ広さです。日本は約38万km²です。",
+"国の人口|人口が多い国|インド:約14.5億人;中国:約14.1億人;アメリカ:約3.4億人|インドネシア,ブラジル,日本,ロシア|人口は年ごとに変わります（2020年代のおよその数）。",
+"島の大きさ|大きな島|グリーンランド:約217万km²;ニューギニア島:約79万km²;ボルネオ島:約74万km²|マダガスカル島,本州,北海道,グレートブリテン島|オーストラリアは大陸なので、島には入りません。",
+"湖の面積|広い湖|カスピ海:約37万km²;スペリオル湖:約8.2万km²;ビクトリア湖:約6.8万km²|琵琶湖,バイカル湖,ミシガン湖,タンガニーカ湖|カスピ海は塩分があり、「世界最大の湖」とされます。",
+"湖の深さ|深い湖|バイカル湖:約1,640m;タンガニーカ湖:約1,470m;カスピ海:約1,025m|琵琶湖,スペリオル湖,ビクトリア湖,十和田湖|バイカル湖はロシアにあり、世界でいちばん深い湖です。",
+"流域面積|流域面積が広い川（水を集める地域が広い川）|アマゾン川:約700万km²;コンゴ川:約370万km²;ナイル川:約330万km²|長江,黄河,ライン川,利根川|アマゾン川は世界の川の水量でも1位です。"
+];
+var Q=[[],[],[]];
+function parse(a,c){a.forEach(function(s){var p=s.split("|");Q[c].push({q:p[0],a:p[1],w:[p[2],p[3],p[4]],x:p[5]})})}
+parse(P,0);parse(Wd,1);
+T.forEach(function(s){
+  var p=s.split("|"),it=p[2].split(";").map(function(z){return z.split(":")}),dec=p[3].split(",");
+  var rank=it.map(function(z,i){return (i+1)+"位 "+z[0]+"（"+z[1]+"）"}).join("、");
+  it.forEach(function(z,i){
+    var ws=it.filter(function(_,j){return j!==i}).map(function(y){return y[0]}).concat(dec);
+    Q[2].push({q:"世界で"+(i?(i+1)+"番目に":"いちばん")+p[1]+"は？",a:z[0],w:ws,x:rank+"。"+p[4],pool:1});
+  });
+});
+var $=function(i){return document.getElementById(i)};
+var mode=-1,qs=[],idx=0,score=0,miss=[];
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function show(id){["home","play","result"].forEach(function(x){$(x).classList.toggle("hide",x!==id)})}
+function home(){
+  var h="";
+  M.forEach(function(m,i){h+='<button class="mode" data-m="'+i+'">'+m+'<small>'+Q[i].length+'問から出題</small></button>'});
+  h+='<button class="mode all" data-m="-1">ぜんぶまぜて出題<small>'+(Q[0].length+Q[1].length+Q[2].length)+'問からランダム</small></button>';
+  $("modes").innerHTML=h;
+  $("modes").onclick=function(e){var b=e.target.closest("button");if(b)start(+b.dataset.m)};
+  show("home");
+}
+function start(m){
+  mode=m;
+  var pool=[];
+  Q.forEach(function(a,c){if(m<0||m===c)a.forEach(function(q){pool.push({q:q,c:c})})});
+  qs=shuffle(pool).slice(0,10);idx=0;score=0;miss=[];
+  $("mname").textContent=m<0?"ぜんぶまぜて":M[m];
+  show("play");ask();
+}
+function ask(){
+  var o=qs[idx],q=o.q;
+  $("prog").textContent=(idx+1)+" / "+qs.length;
+  $("bar").style.width=(idx/qs.length*100)+"%";
+  $("tag").textContent=M[o.c];$("q").textContent=q.q;
+  var ws=shuffle(q.w).slice(0,3);
+  var opts=shuffle(ws.concat([q.a]));
+  $("ch").innerHTML="";
+  opts.forEach(function(t){
+    var b=document.createElement("button");b.textContent=t;
+    b.onclick=function(){answer(b,t)};$("ch").appendChild(b);
+  });
+  $("fb").classList.add("hide");$("next").classList.add("hide");
+}
+function answer(btn,t){
+  var q=qs[idx].q,ok=t===q.a;
+  Array.prototype.forEach.call($("ch").children,function(b){b.disabled=true;if(b.textContent===q.a)b.classList.add("ok")});
+  if(ok)score++;else{btn.classList.add("ng");miss.push(q)}
+  var fb=$("fb");fb.className="fb "+(ok?"ok":"ng");
+  fb.innerHTML="<h2>"+(ok?"⭕ せいかい！":"❌ ざんねん…")+"</h2><p><b>こたえ：</b>"+q.a+"</p><p>"+q.x+"</p>"+(ok?"":"<p>あなたの答え："+t+"</p>");
+  $("next").textContent=idx+1<qs.length?"つぎへ":"けっかを見る";
+  $("next").classList.remove("hide");$("next").focus();
+}
+$("next").onclick=function(){idx++;if(idx<qs.length)ask();else finish()};
+function finish(){
+  $("score").textContent=score+" / "+qs.length+" 問せいかい";
+  var r=score/qs.length;
+  $("rmsg").textContent=r===1?"全問正解！地理はかせだね！🎉":r>=.7?"すばらしい！あと少しで全問正解！":r>=.4?"よくがんばりました。まちがえた問題を見なおそう。":"ここからが本番！何度もちょうせんしてみよう。";
+  var h="";
+  if(miss.length){h="<p><b>ふくしゅうしよう</b></p>";miss.forEach(function(q){h+='<div class="miss"><b>'+q.q+'</b><small>こたえ：'+q.a+'　'+q.x+'</small></div>'})}
+  $("misses").innerHTML=h;$("bar").style.width="100%";show("result");
+}
+$("again").onclick=function(){start(mode)};$("back").onclick=home;
+home();
+</script>
+</body>
+</html>
